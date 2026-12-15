@@ -33,10 +33,3 @@ sequenceDiagram
     UI->>UI: Resalta ruta óptima en rojo y renderiza tabla comparativa
     UI-->>Usuario: Muestra grafo actualizado y métricas de rendimiento
 
-flowchart LR
-    A["Grafo Ponderado\nG = (V, E, w)"] --> B{"¿Existe w(u,v) < 0?"}
-    B -- Sí --> C["Rechazo en Dijkstra\n(Violación optimalidad voraz)"]
-    B -- No --> D["Ejecución Dijkstra\nCola de Prioridad O((V+E) log V)"]
-    A --> E["Ejecución Bellman-Ford\nProgramación Dinámica O(V·E)"]
-    D --> F["Tabla Comparativa\nCosto, Relajaciones y Tiempo (ms)"]
-    E --> F
