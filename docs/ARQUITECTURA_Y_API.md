@@ -32,3 +32,42 @@ sequenceDiagram
     API-->>UI: 200 OK JSON {dijkstra, bellman_ford}
     UI->>UI: Resalta ruta óptima en rojo y renderiza tabla comparativa
     UI-->>Usuario: Muestra grafo actualizado y métricas de rendimiento
+
+flowchart LR
+    A["Grafo Ponderado\nG = (V, E, w)"] --> B{"¿Existe w(u,v) < 0?"}
+    B -- Sí --> C["Rechazo en Dijkstra\n(Violación optimalidad voraz)"]
+    B -- No --> D["Ejecución Dijkstra\nCola de Prioridad O((V+E) log V)"]
+    A --> E["Ejecución Bellman-Ford\nProgramación Dinámica O(V·E)"]
+    D --> F["Tabla Comparativa\nCosto, Relajaciones y Tiempo (ms)"]
+    E --> F
+{
+  "graph": {
+    "A": {"B": 4, "C": 2},
+    "B": {"A": 4, "C": 1, "D": 5},
+    "C": {"A": 2, "B": 1, "D": 8, "E": 10},
+    "D": {"B": 5, "C": 8, "E": 2},
+    "E": {"C": 10, "D": 2}
+  },
+  "start": "A",
+  "end": "E"
+}
+
+{
+  "dijkstra": {
+    "algorithm": "Dijkstra (Min-Heap)",
+    "complexity": "O((V + E) log V)",
+    "path": ["A", "C", "B", "D", "E"],
+    "total_cost": 10.0,
+    "visited_nodes": ["A", "C", "B", "D", "E"],
+    "operations_count": 12,
+    "execution_time_ms": 0.0241
+  },
+  "bellman_ford": {
+    "algorithm": "Bellman-Ford",
+    "complexity": "O(V · E)",
+    "path": ["A", "C", "B", "D", "E"],
+    "total_cost": 10.0,
+    "operations_count": 40,
+    "execution_time_ms": 0.0418
+  }
+}
