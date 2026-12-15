@@ -25,7 +25,6 @@ sequenceDiagram
         Algo-->>API: {path, total_cost, operations_count, execution_time_ms}
     end
 
-
     API->>Algo: bellman_ford(graph, start, end)
     Algo->>Algo: Relaja todas las aristas |V| - 1 veces y verifica ciclos negativos
     Algo-->>API: {path, total_cost, operations_count, execution_time_ms}
@@ -34,12 +33,6 @@ sequenceDiagram
     UI->>UI: Resalta ruta óptima en rojo y renderiza tabla comparativa
     UI-->>Usuario: Muestra grafo actualizado y métricas de rendimiento
 
-```markdown
----
-
-## 2. Flujo Interno y Fundamento Matemático
-
-```mermaid
 flowchart LR
     A["Grafo Ponderado\nG = (V, E, w)"] --> B{"¿Existe w(u,v) < 0?"}
     B -- Sí --> C["Rechazo en Dijkstra\n(Violación optimalidad voraz)"]
@@ -47,4 +40,3 @@ flowchart LR
     A --> E["Ejecución Bellman-Ford\nProgramación Dinámica O(V·E)"]
     D --> F["Tabla Comparativa\nCosto, Relajaciones y Tiempo (ms)"]
     E --> F
-
