@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GraphPath - Dijkstra vs Bellman-Ford</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <style>
+        #mynetwork { width: 100%; height: 50vh; border: 1px solid #cbd5e1; border-radius: 0.75rem; background: #f8fafc; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 p-4 font-sans">
+    <div class="max-w-4xl mx-auto space-y-4">
+        <header class="bg-blue-900 text-white p-4 rounded-xl shadow">
+            <h1 class="text-xl font-bold">GraphPath: Optimización de Rutas en Grafos</h1>
+            <p class="text-xs text-blue-200">Prototipo Interactivo - Matemática Algorítmica (ESFM-IPN)</p>
+        </header>
+
+        <!-- Controles -->
+        <div class="bg-white p-4 rounded-xl shadow grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-500">Nodo Origen</label>
+                <input id="startNode" type="text" value="A" class="w-full mt-1 p-2 border rounded-lg uppercase">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-500">Nodo Destino</label>
+                <input id="endNode" type="text" value="E" class="w-full mt-1 p-2 border rounded-lg uppercase">
+            </div>
+            <div class="flex items-end">
+                <button onclick="calculateDijkstra()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition">
+                    Calcular y Comparar
+                </button>
+            </div>
+        </div>
+
+        <!-- Lienzo del Grafo -->
+        <div id="mynetwork" class="shadow-inner"></div>
+
+        <!-- Agregar Arista Rápida -->
+        <div class="bg-white p-4 rounded-xl shadow flex flex-wrap gap-2 items-center">
+            <input id="fromNode" placeholder="De (ej. A)" class="p-2 border rounded w-24 uppercase">
+            <input id="toNode" placeholder="A (ej. F)" class="p-2 border rounded w-24 uppercase">
+            <input id="weightVal" type="number" placeholder="Peso (ej. 4)" class="p-2 border rounded w-28">
+            <button onclick="addEdge()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg font-semibold">Añadir Arista</button>
+        </div>
+
+        <!-- Resultados y Tabla Comparativa -->
+        <div id="results" class="bg-white p-4 rounded-xl shadow hidden space-y-3">
+            <h2 class="font-bold text-lg text-slate-700 border-b pb-2">Análisis Comparativo de Resultados</h2>
+            <p id="resPath" class="text-sm font-mono text-blue-700 font-bold"></p>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 uppercase text-xs">
+                            <th class="p-2 border">Algoritmo</th>
+                            <th class="p-2 border">Complejidad</th>
+                            <th class="p-2 border">Costo Mínimo</th>
+                            <th class="p-2 border">Relajaciones</th>
+                            <th class="p-2 border">Tiempo (ms)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comparisonTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let graphData = {
+            "A": {"B": 4, "C": 2},
+            "B": {"A": 4, "C": 1, "D": 5},
+            "C": {"A": 2, "B": 1, "D": 8, "E": 10},
+            "D": {"B": 5, "C": 8, "E": 2},
+            "E": {"C": 10, "D": 2}
+        };
+
+        let nodes = new vis.DataSet([]);
+        let edges = new vis.DataSet([]);
+        let network = null;
+
+        function renderGraph(highlightPath = []) {
+            nodes.clear();
+            edges.clear();
+            const addedEdges = new Set();
+
+            Object.keys(graphData).forEach(node => {
+                const isHighlighted = highlightPath.includes(node);
+                nodes.add({
+                    id: node, label: node,
+                    color: isHighlighted ? '#2563eb' : '#94a3b8',
+                    font: { color: '#ffffff', size: 18, bold: true }
+                });
+
+                Object.entries(graphData[node]).forEach(([target, weight]) => {
+                    const edgeId = [node, target].sort().join('-');
+                    if (!addedEdges.has(edgeId)) {
+                        addedEdges.add(edgeId);
+                        let inPath = false;
+                        for (let i = 0; i < highlightPath.length - 1; i++) {
+                            if ((highlightPath[i] === node && highlightPath[i+1] === target) ||
+                                (highlightPath[i] === target && highlightPath[i+1] === node)) {
+                                inPath = true;
+                            }
+                        }
+                        edges.add({
+                            from: node, to: target, label: String(weight),
+                            width: inPath ? 4 : 2,
+                            color: { color: inPath ? '#ef4444' : '#64748b' }
+                        });
+                    }
+                });
+            });
+
+            if (!network) {
+                const container = document.getElementById('mynetwork');
+                network = new vis.Network(container, { nodes, edges }, { physics: { enabled: true } });
+            }
+        }
+
+        function addEdge() {
+            const u = document.getElementById('fromNode').value.trim().toUpperCase();
+            const v = document.getElementById('toNode').value.trim().toUpperCase();
+            const w = parseFloat(document.getElementById('weightVal').value);
+            if (!u || !v || isNaN(w) || w <= 0) return alert("Ingresa nodos válidos y peso positivo (requisito de Dijkstra).");
+
+            if (!graphData[u]) graphData[u] = {};
+            if (!graphData[v]) graphData[v] = {};
+            graphData[u][v] = w;
+            graphData[v][u] = w;
+            renderGraph();
+        }
+
+        async function calculateDijkstra() {
+            const start = document.getElementById('startNode').value.trim().toUpperCase();
+            const end = document.getElementById('endNode').value.trim().toUpperCase();
+
+            const response = await fetch('/api/solve', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ graph: graphData, start, end })
+            });
+            const data = await response.json();
+            const d = data.dijkstra;
+            const bf = data.bellman_ford;
+
+            const resDiv = document.getElementById('results');
+            resDiv.classList.remove('hidden');
+
+            if (d.error) {
+                document.getElementById('resPath').innerText = d.error;
+                document.getElementById('comparisonTable').innerHTML = '';
+                return;
+            }
+
+            renderGraph(d.path);
+            document.getElementById('resPath').innerText = `Ruta Óptima: ${d.path.join(' → ')}`;
+            document.getElementById('comparisonTable').innerHTML = `
+                <tr class="border-b bg-blue-50/50">
+                    <td class="p-2 border font-semibold text-blue-900">${d.algorithm}</td>
+                    <td class="p-2 border font-mono text-xs">${d.complexity}</td>
+                    <td class="p-2 border font-bold">${d.total_cost}</td>
+                    <td class="p-2 border">${d.operations_count}</td>
+                    <td class="p-2 border font-mono">${d.execution_time_ms} ms</td>
+                </tr>
+                <tr class="border-b">
+                    <td class="p-2 border font-semibold text-slate-700">${bf.algorithm}</td>
+                    <td class="p-2 border font-mono text-xs">${bf.complexity}</td>
+                    <td class="p-2 border font-bold">${bf.total_cost}</td>
+                    <td class="p-2 border">${bf.operations_count}</td>
+                    <td class="p-2 border font-mono">${bf.execution_time_ms} ms</td>
+                </tr>
+            `;
+        }
+
+        renderGraph();
+    </script>
+</body>
+</html>
+
