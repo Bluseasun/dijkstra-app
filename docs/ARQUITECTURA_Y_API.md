@@ -1,0 +1,34 @@
+# Arquitectura Técnica y Contrato de API REST
+
+Este documento describe la arquitectura interna de **GraphPath**, el flujo de ejecución de los algoritmos de caminos mínimos, el esquema de representación de grafos y el contrato HTTP/JSON del servicio.
+
+---
+
+## 1. Diagrama de Secuencia de Procesamiento
+
+```mermaid
+sequenceDiagram
+    actor Usuario as Usuario (Web / Móvil)
+    participant UI as Frontend Vis.js (index.html)
+    participant API as Backend FastAPI (main.py)
+    participant Algo as Motor Algorítmico (algorithms.py)
+
+    Usuario->>UI: Define nodos/aristas y presiona "Calcular y Comparar"
+    UI->>API: POST /api/solve {graph, start, end}
+    API->>API: Validación de tipos con Pydantic (GraphRequest)
+    
+    API->>Algo: dijkstra(graph, start, end)
+    alt Peso negativo detectado (w < 0)
+        Algo-->>API: {"error": "Dijkstra no admite pesos negativos..."}
+    else Pesos válidos (w >= 0)
+        Algo->>Algo: Inicializa Min-Heap (heapq) y relaja aristas hasta destino
+        Algo-->>API: {path, total_cost, operations_count, execution_time_ms}
+    end
+
+    API->>Algo: bellman_ford(graph, start, end)
+    Algo->>Algo: Relaja todas las aristas |V| - 1 veces y verifica ciclos negativos
+    Algo-->>API: {path, total_cost, operations_count, execution_time_ms}
+
+    API-->>UI: 200 OK JSON {dijkstra, bellman_ford}
+    UI->>UI: Resalta ruta óptima en rojo y renderiza tabla comparativa
+    UI-->>Usuario: Muestra grafo actualizado y métricas de rendimiento
