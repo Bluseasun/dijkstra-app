@@ -25,6 +25,7 @@ sequenceDiagram
         Algo-->>API: {path, total_cost, operations_count, execution_time_ms}
     end
 
+
     API->>Algo: bellman_ford(graph, start, end)
     Algo->>Algo: Relaja todas las aristas |V| - 1 veces y verifica ciclos negativos
     Algo-->>API: {path, total_cost, operations_count, execution_time_ms}
